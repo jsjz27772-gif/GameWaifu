@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game Menambang - Store Kostum</title>
+<style>
+body {
+  margin: 0;
+  background: #1e1e1e;
+  overflow: hidden;
+  touch-action: none;
+  font-family: Arial;
+}
+
+#game {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  background: #2c2c2c;
+}
+
+#player {
+  position: absolute;
+  width: 60px;
+  height: 60px;
+}
+#player img {
+  width: 100%;
+}
+
+.rock {
+  position: absolute;
+  width: 60px;
+  height: 60px;
+}
+.rock img {
+  width: 100%;
+}
+
+#pickaxe {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  display: none;
+  transform-origin: top left;
+}
+
+/* ANALOG */
+#analog {
+  position: absolute;
+  bottom: 40px;
+  left: 40px;
+  width: 120px;
+  height: 120px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 50%;
+}
+#stick {
+  position: absolute;
+  width: 50px;
+  height: 50px;
+  background: rgba(255,255,255,0.6);
+  border-radius: 50%;
+  top: 35px;
+  left: 35px;
+}
+
+/* ATTACK BUTTON */
+#attack {
+  position: absolute;
+  bottom: 60px;
+  right: 40px;
+  width: 80px;
+  height: 80px;
+  background: #ff4444;
+  border-radius: 50%;
+  color: white;
+  font-size: 18px;
+  border: none;
+}
+
+/* STORE BUTTON */
+#storeBtn {
+  position: absolute;
+  bottom: 60px;
+  right: 140px;
+  width: 80px;
+  height: 80px;
+  background: #44ff44;
+  border-radius: 50%;
+  color: white;
+  font-size: 14px;
+  border: none;
+}
+
+/* UI */
+#ui {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  color: white;
+}
+
+/* Store popup */
+#storePopup {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: #333;
+  padding: 20px;
+  border-radius: 10px;
+  display: none;
+  color: white;
+  text-align: center;
+}
+#storePopup h3 {
+  margin-top: 0;
+}
+#storePopup img {
+  width: 60px;
+  height: 60px;
+  margin: 10px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  border-radius: 10px;
+}
+#storePopup img:hover {
+  border-color: #ff0;
+}
+#storePopup span {
+  display: block;
+  font-size: 14px;
+  margin-top: -5px;
+  margin-bottom: 10px;
+}
+#storePopup button {
+  margin-top: 10px;
+  padding: 8px 20px;
+  background: #ff4444;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+#storePopup button:hover {
+  background: #ff0000;
+}
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="ui">
+    Material: <span id="material">0</span>
+  </div>
+
+  <div id="player" style="left:200px; top:200px;">
+    <img src="c94cb09d48dc29fb8bb2e29f073c110b.jpg">
+  </div>
+
+  <div id="pickaxe">
+    <img src="Untitled2_20251219171117.png">
+  </div>
+
+  <!-- ANALOG -->
+  <div id="analog">
+    <div id="stick"></div>
+  </div>
+
+  <button id="attack">😋</button>
+  <button id="storeBtn">🛒</button>
+
+  <!-- Store Popup -->
+  <div id="storePopup">
+    <h3>Store Kostum Player</h3>
+    <div id="storeOptions"></div>
+    <button id="closeStore">Keluar</button>
+  </div>
+</div>
+
+<script>
+const player = document.getElementById("player");
+const pickaxe = document.getElementById("pickaxe");
+const game = document.getElementById("game");
+const stick = document.getElementById("stick");
+const materialText = document.getElementById("material");
+const storeBtn = document.getElementById("storeBtn");
+const storePopup = document.getElementById("storePopup");
+const storeOptions = document.getElementById("storeOptions");
+const closeStore = document.getElementById("closeStore");
+
+let px = 200, py = 200;
+let speedX = 0, speedY = 0;
+let material = 0;
+let mining = false;
+
+// 5 kostum player dengan harga
+const storeItems = [
+  { src: "amba yes.png", price: 10 },
+  { src: "ambatukam.png", price: 20 },
+  { src: "nahida.png", price: 30 },
+  { src: "1766155308470.jpg", price: 40 },
+  { src: "cf9ac92fd63e903d4226bd73dd945926.webp", price: 50 }
+];
+
+// Bikin batu banyak
+const rocks = [];
+const rockCount = 10;
+for (let i = 0; i < rockCount; i++) {
+  const rock = document.createElement("div");
+  rock.className = "rock";
+  rock.style.left = Math.random() * (window.innerWidth - 60) + "px";
+  rock.style.top = Math.random() * (window.innerHeight - 60) + "px";
+  rock.innerHTML = `<img src="IMG_20251219_214425.png">`;
+  game.appendChild(rock);
+  rocks.push(rock);
+}
+
+/* ANALOG CONTROL */
+let dragging = false;
+stick.addEventListener("touchstart", e => dragging = true);
+document.addEventListener("touchend", () => {
+  dragging = false;
+  stick.style.transform = "translate(0,0)";
+  speedX = speedY = 0;
+});
+document.addEventListener("touchmove", e => {
+  if (!dragging) return;
+  const analog = document.getElementById("analog");
+  const rect = analog.getBoundingClientRect();
+  const touch = e.touches[0];
+  let x = touch.clientX - rect.left - 60;
+  let y = touch.clientY - rect.top - 60;
+  x = Math.max(-40, Math.min(40, x));
+  y = Math.max(-40, Math.min(40, y));
+  stick.style.transform = `translate(${x}px,${y}px)`;
+  speedX = x / 10;
+  speedY = y / 10;
+});
+
+/* ATTACK */
+document.getElementById("attack").addEventListener("click", () => {
+  if (mining) return;
+  mining = true;
+  pickaxe.style.display = "block";
+  animatePickaxe();
+
+  setTimeout(() => {
+    mining = false;
+    pickaxe.style.display = "none";
+  }, 300);
+});
+
+// Animasi pickaxe
+function animatePickaxe() {
+  let angle = 0;
+  const interval = setInterval(() => {
+    if (!mining) {
+      clearInterval(interval);
+      pickaxe.style.transform = "rotate(0deg)";
+      return;
+    }
+    pickaxe.style.left = px + 50 + "px";
+    pickaxe.style.top = py + 10 + "px";
+    angle = (angle + 30) % 360;
+    pickaxe.style.transform = `rotate(${angle}deg)`;
+  }, 50);
+}
+
+/* GAME LOOP */
+function gameLoop() {
+  px += speedX;
+  py += speedY;
+
+  // Batas layar
+  px = Math.max(0, Math.min(window.innerWidth - 60, px));
+  py = Math.max(0, Math.min(window.innerHeight - 60, py));
+
+  player.style.left = px + "px";
+  player.style.top = py + "px";
+
+  const p = player.getBoundingClientRect();
+
+  // Cek collision dengan batu
+  rocks.forEach((rock) => {
+    const r = rock.getBoundingClientRect();
+    if (mining &&
+        p.left < r.right &&
+        p.right > r.left &&
+        p.top < r.bottom &&
+        p.bottom > r.top) {
+      material++;
+      materialText.textContent = material;
+
+      // Batu hilang sementara
+      rock.style.display = "none";
+      setTimeout(() => {
+        rock.style.display = "block"; // respawn setelah 1 menit
+      }, 600);
+    }
+  });
+
+  requestAnimationFrame(gameLoop);
+}
+gameLoop();
+
+// STORE POPUP
+storeBtn.addEventListener("click", () => {
+  storePopup.style.display = storePopup.style.display === "block" ? "none" : "block";
+  renderStore();
+});
+
+closeStore.addEventListener("click", () => {
+  storePopup.style.display = "none";
+});
+
+function renderStore() {
+  storeOptions.innerHTML = "";
+  storeItems.forEach(item => {
+    const img = document.createElement("img");
+    img.src = item.src;
+    const price = document.createElement("span");
+    price.textContent = `Harga: ${item.price}`;
+    img.addEventListener("click", () => {
+      if (material >= item.price) {
+        material -= item.price;
+        materialText.textContent = material;
+        player.querySelector("img").src = item.src;
+      } else {
+        alert("Material tidak cukup!");
+      }
+    });
+    const container = document.createElement("div");
+    container.appendChild(img);
+    container.appendChild(price);
+    storeOptions.appendChild(container);
+  });
+}
+</script>
+</body>
+</html>
